@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GLS Kananga Smart File System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { background-color: #0f172a; color: #ffffff; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .glass-panel {
+      background: rgba(30, 58, 138, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+  <aside class="w-64 glass-panel flex flex-col justify-between border-r border-slate-800 hidden md:flex flex-shrink-0">
+    <div class="p-6">
+      <div class="flex items-center gap-3 mb-8">
+        <div class="p-2.5 bg-blue-600 rounded-xl">
+          <i class="fa-solid fa-layer-group text-xl text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-black text-sm tracking-wider uppercase text-blue-400">Kananga Depository Records </h1>
+          <p class="text-xs text-slate-400">Google Drive File Hub</p>
+        </div>
+      </div>
+      <nav class="space-y-1">
+        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-blue-400 bg-blue-900/40 font-medium text-sm transition-all">
+          <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+        </button>
+        <button type="button" onclick="switchTab('add-file')" id="nav-add-file" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium text-sm transition-all">
+          <i class="fa-solid fa-cloud-arrow-up w-5"></i> Upload Deposit Slip
+        </button>
+        <button type="button" onclick="switchTab('file-viewer')" id="nav-file-viewer" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium text-sm transition-all">
+          <i class="fa-solid fa-folder-open w-5"></i> File Viewer Records
+        </button>
+        <button type="button" onclick="switchTab('image-gallery')" id="nav-image-gallery" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium text-sm transition-all">
+          <i class="fa-solid fa-images w-5"></i> Collection Repository
+        </button>
+      </nav>
+    </div>
+    <div class="p-6 border-t border-slate-800 text-xs text-slate-500 text-center">
+      0500 Great Life Store kananga ; @ 2026
+    </div>
+  </aside>
+
+  <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <header class="h-16 border-b border-slate-800 flex items-center justify-between px-6 bg-slate-900/50 flex-shrink-0">
+      <div class="flex items-center gap-4">
+        <button type="button" class="md:hidden text-xl text-slate-300" onclick="toggleMobileMenu()"><i class="fa-solid fa-bars"></i></button>
+        <h4 id="view-title" class="text-base font-bold text-white">Dashboard Overview</h4>
+      </div>
+      <div id="connectionStatus" class="flex items-center gap-2 text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-full font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Live Google Drive Activated
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-6">
+      
+      <section id="view-dashboard" class="tab-view space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="glass-panel p-5 rounded-2xl flex items-center gap-4">
+            <div class="p-4 rounded-xl bg-blue-600/20 text-blue-400"><i class="fa-solid fa-box-archive text-xl"></i></div>
+            <div><p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Overall Dep. Slip</p><h3 id="stat-total" class="text-2xl font-black mt-0.5">0</h3></div>
+          </div>
+          <div class="glass-panel p-5 rounded-2xl flex items-center gap-4">
+            <div class="p-4 rounded-xl bg-emerald-600/20 text-emerald-400"><i class="fa-solid fa-wallet text-xl"></i></div>
+            <div><p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Overall Collection</p><h3 id="stat-total-amount" class="text-2xl font-black mt-0.5">₱0.00</h3></div>
+          </div>
+        </div>
+
+        <hr class="border-slate-800/60 my-6">
+
+        <div>
+          <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4"><i class="fa-solid fa-folder-tree text-blue-500 mr-2"></i>Drive Folders & Breakdown Index</h3>
+          <div id="dashboardFolderGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="p-4 text-slate-500 text-sm">Loading systems folder structures...</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-add-file" class="tab-view hidden max-w-xl mx-auto">
+        <form id="fileForm" onsubmit="interceptProcessEntry(event)" class="glass-panel p-6 rounded-2xl space-y-5">
+          
+          <div id="mainFormFields" class="space-y-5">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-400 mb-2">Ingestion Mode</label>
+              <div class="grid grid-cols-2 gap-4">
+                <label class="border border-slate-700 rounded-xl p-4 flex items-center gap-3 cursor-pointer hover:bg-slate-800/30">
+                  <input type="radio" name="mode" value="Upload" checked onchange="toggleModeFields(this.value)">
+                  <div><p class="text-sm font-bold text-white">Direct Upload</p></div>
+                </label>
+                <label class="border border-slate-700 rounded-xl p-4 flex items-center gap-3 cursor-pointer hover:bg-slate-800/30">
+                  <input type="radio" name="mode" value="Link" onchange="toggleModeFields(this.value)">
+                  <div><p class="text-sm font-bold text-white">Paste URL</p></div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-3">
+            <label class="block text-xs font-bold uppercase text-blue-400">Folder Destination Setup</label>
+            <div class="flex items-center gap-6 text-sm">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="folderOpt" value="existing" checked onchange="toggleFolderView(this.value)">
+                <span>Use Existing Folder</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="folderOpt" value="new" onchange="toggleFolderView(this.value)">
+                <span>Create New Folder</span>
+              </label>
+            </div>
+
+            <div id="folderExistingBox">
+              <select id="folderSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                <option value="">-- Pumili ng Folder --</option>
+              </select>
+            </div>
+
+            <div id="folderNewBox" class="hidden space-y-3">
+              <input type="text" id="newFolderName" placeholder="I-type ang pangalan ng bagong folder..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none">
+              <button type="button" id="createFolderNowBtn" onclick="executeFolderCreationOnly()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs tracking-wide uppercase transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-folder-plus"></i> Create Folder Now
+              </button>
+            </div>
+          </div>
+
+          <div id="fileUploadMetadataBlock" class="space-y-5">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Collection Date (For System Tracking)</label>
+              <input type="date" id="collectionDate" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none">
+            </div>
+
+            <div id="uploadInputBox">
+              <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Select File to Upload</label>
+              <input type="file" id="filePicker" class="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white cursor-pointer">
+            </div>
+
+            <div id="linkInputBox" class="hidden">
+              <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Google Drive Link</label>
+              <input type="url" id="driveLink" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none" placeholder="https://drive.google.com/...">
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition">
+              Submit New Records
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-file-viewer" class="tab-view hidden space-y-4">
+        <div class="glass-panel p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" id="searchFilter" oninput="applyFilters()" placeholder="Maghanap gamit ang Pangalan o Depositor..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none">
+          <select id="catFilter" onchange="applyFilters()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="">View All Folders</option>
+          </select>
+        </div>
+
+        <div class="glass-panel rounded-2xl overflow-x-auto border border-slate-800">
+          <table class="w-full text-left border-collapse min-w-[950px]">
+            <thead>
+              <tr class="bg-slate-900/60 text-xs text-slate-400 border-b border-slate-800 uppercase tracking-wider">
+                <th class="p-4">Date of Collection</th>
+                <th class="p-4 text-cyan-400 font-extrabold">Date Deposited</th>
+                <th class="p-4">Name of Depositor</th>
+                <th class="p-4">Time Deposited</th>
+                <th class="p-4">Name of Bank</th>
+                <th class="p-4">Total Collection</th>
+                <th class="p-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="fileTableBody" class="divide-y divide-slate-800/50 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-image-gallery" class="tab-view hidden">
+        <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="mobileMenu" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-40 transform -translate-x-full transition-transform duration-200 md:hidden flex">
+    <div class="w-64 bg-slate-900 p-6 border-r border-slate-800">
+      <div class="flex items-center justify-between mb-8">
+        <span class="font-black text-sm text-blue-400 uppercase">GLS KANANGA</span>
+        <button type="button" class="text-xl" onclick="toggleMobileMenu()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <nav class="space-y-2">
+        <button type="button" onclick="switchTab('dashboard'); toggleMobileMenu();" class="w-full text-left px-4 py-3 rounded-xl text-slate-300 text-sm hover:bg-slate-800"><i class="fa-solid fa-chart-pie mr-3"></i>Dashboard</button>
+        <button type="button" onclick="switchTab('add-file'); toggleMobileMenu();" class="w-full text-left px-4 py-3 rounded-xl text-slate-300 text-sm hover:bg-slate-800"><i class="fa-solid fa-cloud-arrow-up mr-3"></i>Add File</button>
+        <button type="button" onclick="switchTab('file-viewer'); toggleMobileMenu();" class="w-full text-left px-4 py-3 rounded-xl text-slate-300 text-sm hover:bg-slate-800"><i class="fa-solid fa-folder-open mr-3"></i>File Viewer</button>
+        <button type="button" onclick="switchTab('image-gallery'); toggleMobileMenu();" class="w-full text-left px-4 py-3 rounded-xl text-slate-300 text-sm hover:bg-slate-800"><i class="fa-solid fa-images mr-3"></i>Gallery Index</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="depositMetadataPopup" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full bg-slate-900 p-6 rounded-2xl border border-blue-500/30 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+        <div class="p-2 bg-blue-600/20 text-blue-400 rounded-lg"><i class="fa-solid fa-money-check-dollar text-lg"></i></div>
+        <div>
+          <h3 class="text-sm font-bold text-white">Deposit Receipt Verification</h3>
+          <p class="text-xs text-slate-400">Kumpletuhin ang mga detalye ng deposito at bagong pangalan ng file.</p>
+        </div>
+      </div>
+      
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-blue-400 mb-1">Create File Name (Bagong Pangalan ng File)</label>
+          <input type="text" id="popCustomFileName" placeholder="I-type ang bagong pangalan ng file dito..." class="w-full bg-slate-950 border border-blue-500/40 rounded-xl px-3 py-2 text-white font-bold focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Pangalan ng Nag-deposit (Name of Depositor)</label>
+          <input type="text" id="popDepositorName" placeholder="I-type ang pangalan ng nag-deposit..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-cyan-400 mb-1">Date Deposited (Petsa ng Pagka-deposito)</label>
+          <input type="date" id="popDateDeposited" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Time Deposited</label>
+            <input type="time" id="popTimeDeposited" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Name of Bank</label>
+            <input type="text" id="popBankName" placeholder="e.g. GCash / BDO / BPI" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Total Collection (₱)</label>
+          <input type="number" id="popCollectionAmount" placeholder="0.00" step="any" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none">
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeDepositPopup()" class="w-1/3 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-xl text-xs font-bold transition">Cancel</button>
+        <button type="button" onclick="executeFinalFormSubmission()" class="w-2/3 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Confirm & Upload Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="universalModal" class="fixed inset-0 z-50 bg-slate-950/95 hidden flex flex-col">
+    <div class="h-14 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4">
+      <h3 id="modalTitle" class="text-sm font-bold text-slate-200 truncate pr-4">Viewer</h3>
+      <button type="button" onclick="closeModalViewer()" class="w-8 h-8 bg-red-950 text-red-400 hover:bg-red-600 hover:text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="flex-1 relative flex items-center justify-center p-4" id="modalCanvas">
+      <div id="imageContainer" class="hidden w-full h-full flex items-center justify-center overflow-auto">
+        <img id="imagePreviewTarget" src="" class="max-w-full max-h-full object-contain">
+      </div>
+      <iframe id="iframePreviewTarget" src="" class="w-full h-full border-0 rounded-2xl hidden bg-white"></iframe>
+    </div>
+  </div>
+
+  <div id="folderCreationPopup" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass-panel max-w-sm w-full bg-slate-900 p-6 rounded-2xl text-center border border-blue-500/30 shadow-2xl">
+      <div class="w-16 h-16 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce"><i class="fa-solid fa-file-shield text-2xl"></i></div>
+      <h3 class="text-base font-bold text-white mb-1">Processing Action</h3>
+      <p class="text-xs text-slate-400 mb-4">Ipinapadala ang data sa cloud database infrastructure. Huwag isara ang window...</p>
+      <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    let masterCache = [];
+    let selectedFileHolder = null; 
+    let globalFoldersList = []; 
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-view').forEach(s => s.classList.add('hidden'));
+      const activeSection = document.getElementById(`view-${tabId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+      
+      document.querySelectorAll('aside nav button').forEach(b => {
+        b.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium text-sm transition-all";
+      });
+      const activeBtn = document.getElementById(`nav-${tabId}`);
+      if (activeBtn) activeBtn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-blue-400 bg-blue-900/40 font-medium text-sm transition-all";
+      
+      if (tabId === 'add-file') loadDriveFolders();
+      const titleNode = { 'dashboard': 'Dashboard Overview', 'add-file': 'Add File Resource', 'file-viewer': 'Master Records Table', 'image-gallery': 'Gallery Index' };
+      document.getElementById('view-title').innerText = titleNode[tabId] || "Dashboard";
+    }
+
+    function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('-translate-x-full'); }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById('collectionDate').value = new Date().toISOString().split('T')[0];
+      fetchDataState();
+
+      document.getElementById('filePicker').addEventListener('change', function(e) {
+        if (e.target.files.length > 0) {
+          selectedFileHolder = e.target.files[0];
+        }
+      });
+    });
+
+    function loadDriveFolders(callback) {
+      if (typeof google === 'undefined') return;
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.success) {
+          globalFoldersList = res.folders;
+          let optionsHtml = '<option value="">-- Pumili ng Folder --</option>';
+          let filterHtml = '<option value="">All Folders</option>';
+          res.folders.forEach(name => {
+            optionsHtml += `<option value="${name}">${name}</option>`;
+            filterHtml += `<option value="${name}">${name}</option>`;
+          });
+          document.getElementById('folderSelect').innerHTML = optionsHtml;
+          document.getElementById('catFilter').innerHTML = filterHtml;
+          
+          buildDashboardFolderStats();
+          if (callback) callback();
+        }
+      }).getExistingFolders();
+    }
+
+    function toggleFolderView(option) {
+      if (option === 'new') {
+        document.getElementById('folderExistingBox').classList.add('hidden');
+        document.getElementById('folderNewBox').classList.remove('hidden');
+        document.getElementById('mainFormFields').classList.add('hidden');
+        document.getElementById('fileUploadMetadataBlock').classList.add('hidden');
+      } else {
+        document.getElementById('folderExistingBox').classList.remove('hidden');
+        document.getElementById('folderNewBox').classList.add('hidden');
+        document.getElementById('mainFormFields').classList.remove('hidden');
+        document.getElementById('fileUploadMetadataBlock').classList.remove('hidden');
+      }
+    }
+
+    function executeFolderCreationOnly() {
+      const newName = document.getElementById('newFolderName').value.trim();
+      if (!newName) return alert("Mangyaring mag-type ng pangalan ng lilikhaing folder!");
+      
+      const folderBtn = document.getElementById('createFolderNowBtn');
+      folderBtn.disabled = true;
+      document.getElementById('folderCreationPopup').classList.remove('hidden');
+
+      google.script.run.withSuccessHandler(folderRes => {
+        document.getElementById('folderCreationPopup').classList.add('hidden');
+        folderBtn.disabled = false;
+        if (folderRes.success) {
+          alert(`Matagumpay na nagawa ang folder na: "${folderRes.name}"!`);
+          loadDriveFolders(() => {
+            document.getElementById('folderSelect').value = folderRes.name;
+            document.querySelector('input[name="folderOpt"][value="existing"]').checked = true;
+            toggleFolderView('existing');
+            document.getElementById('newFolderName').value = ''; 
+          });
+        } else {
+          alert("Folder Creation Failed: " + folderRes.error);
+        }
+      }).createFolderExplicitly(newName);
+    }
+
+    function interceptProcessEntry(e) {
+      e.preventDefault();
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+      const existingFolderName = document.getElementById('folderSelect').value;
+
+      if (!existingFolderName) return alert("Mangyaring pumili muna ng folder sa dropdown list!");
+      if (mode === 'Upload' && !selectedFileHolder) return alert('Pumili muna ng file na i-uupload!');
+      if (mode === 'Link' && !document.getElementById('driveLink').value) return alert('I-paste muna ang link!');
+
+      document.getElementById('popCustomFileName').value = "";
+      if (mode === 'Upload' && selectedFileHolder) {
+        const fullOrigName = selectedFileHolder.name;
+        document.getElementById('popCustomFileName').value = fullOrigName.substring(0, fullOrigName.lastIndexOf('.')) || fullOrigName;
+      } else {
+        document.getElementById('popCustomFileName').value = "Google Drive Link Resource";
+      }
+
+      document.getElementById('popDepositorName').value = "";
+      document.getElementById('popDateDeposited').value = new Date().toISOString().split('T')[0];
+      document.getElementById('popTimeDeposited').value = "";
+      document.getElementById('popBankName').value = "";
+      document.getElementById('popCollectionAmount').value = "";
+      
+      document.getElementById('depositMetadataPopup').classList.remove('hidden');
+    }
+
+    function closeDepositPopup() { document.getElementById('depositMetadataPopup').classList.add('hidden'); }
+
+    function executeFinalFormSubmission() {
+      const customFileName = document.getElementById('popCustomFileName').value.trim();
+      const dName = document.getElementById('popDepositorName').value.trim();
+      const dDate = document.getElementById('popDateDeposited').value; 
+      const dTime = document.getElementById('popTimeDeposited').value;
+      const dBank = document.getElementById('popBankName').value.trim();
+      const dAmount = document.getElementById('popCollectionAmount').value.trim();
+
+      if (!customFileName || !dName || !dDate || !dTime || !dBank || !dAmount) {
+        return alert("Mangyaring punan ang lahat ng fields kasama ang Date Deposited at Bagong Pangalan ng File!");
+      }
+
+      document.getElementById('depositMetadataPopup').classList.add('hidden');
+      document.getElementById('folderCreationPopup').classList.remove('hidden');
+
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+      const collectionDate = document.getElementById('collectionDate').value;
+      const existingFolderName = document.getElementById('folderSelect').value;
+
+      const combinedDescription = `NAME OF DEPOSITOR:[${dName}] | DATE DEPOSITED:[${dDate}] | TIME DEPOSITED:[${dTime}] | NAME OF BANK:[${dBank}] | DATE OF COLLECTION:[${collectionDate}] | AMOUNT:[₱${parseFloat(dAmount).toFixed(2)}]`;
+
+      if (mode === 'Upload' && selectedFileHolder) {
+        const originalName = selectedFileHolder.name;
+        const fileExtension = originalName.includes('.') ? originalName.substring(originalName.lastIndexOf('.')) : '';
+        const finalCalculatedFileName = customFileName.endsWith(fileExtension) ? customFileName : customFileName + fileExtension;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          google.script.run
+            .withSuccessHandler(res => {
+              document.getElementById('folderCreationPopup').classList.add('hidden');
+              if (res && res.success) finishExecutionRoutine();
+              else alert('Upload Error: ' + (res ? res.error : 'Unknown cloud failure'));
+            })
+            .withFailureHandler(err => {
+              document.getElementById('folderCreationPopup').classList.add('hidden');
+              alert('Apps Script Crash: ' + err.toString());
+            })
+            .uploadFile(evt.target.result, finalCalculatedFileName, existingFolderName, combinedDescription, collectionDate, null);
+        };
+        reader.readAsDataURL(selectedFileHolder);
+      } else {
+        google.script.run
+          .withSuccessHandler(res => {
+            document.getElementById('folderCreationPopup').classList.add('hidden');
+            if (res && res.success) finishExecutionRoutine();
+            else alert('Link Error: ' + (res ? res.error : 'Unknown cloud failure'));
+          })
+          .withFailureHandler(err => {
+            document.getElementById('folderCreationPopup').classList.add('hidden');
+            alert('Apps Script Crash: ' + err.toString());
+          })
+          .saveLink(customFileName, existingFolderName, combinedDescription, document.getElementById('driveLink').value, collectionDate);
+      }
+    }
+
+    function finishExecutionRoutine() {
+      selectedFileHolder = null; 
+      document.getElementById('fileForm').reset();
+      document.getElementById('collectionDate').value = new Date().toISOString().split('T')[0];
+      toggleFolderView('existing');
+      toggleModeFields('Upload');
+      fetchDataState();
+      switchTab('dashboard'); 
+    }
+
+    function fetchDataState() {
+      if (typeof google === 'undefined' || !google.script) return;
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.success) {
+          masterCache = res.files;
+          renderTableRows(masterCache);
+          renderGalleryLayout(masterCache);
+          loadDriveFolders();
+          if(res.stats) document.getElementById('stat-total').innerText = res.stats.total || 0;
+        }
+      }).getSystemData();
+    }
+
+    function buildDashboardFolderStats() {
+      const grid = document.getElementById('dashboardFolderGrid');
+      if (globalFoldersList.length === 0) {
+        grid.innerHTML = `<div class="col-span-full glass-panel p-6 text-center text-slate-500">Walang nakitang folders sa cloud storage root directory.</div>`;
+        document.getElementById('stat-total-amount').innerText = "₱0.00";
+        return;
+      }
+
+      // 🌟 MONTH DICTIONARY PARA SA CHRONOLOGICAL ORDER SORTING
+      const monthWeights = {
+        "january": 1, "jan": 1,
+        "february": 2, "feb": 2,
+        "march": 3, "mar": 3,
+        "april": 4, "apr": 4,
+        "may": 5,
+        "june": 6, "jun": 6,
+        "july": 7, "jul": 7,
+        "august": 8, "aug": 8,
+        "september": 9, "sep": 9,
+        "october": 10, "oct": 10,
+        "november": 11, "nov": 11,
+        "december": 12, "dec": 12
+      };
+
+      // Helper function para malaman ang weight ng folder base sa pangalan ng buwan nito
+      function getFolderSortWeight(folderName) {
+        const nameLower = folderName.toLowerCase();
+        for (const [month, weight] of Object.entries(monthWeights)) {
+          if (nameLower.includes(month)) {
+            return weight; 
+          }
+        }
+        return 99; // Default sa huli kapag walang month name sa folder
+      }
+
+      // 🌟 I-SORT ANG FOLDERS BASE SA BUWAN (CHRONOLOGICAL ORDER)
+      const sortedFolders = [...globalFoldersList].sort((a, b) => {
+        return getFolderSortWeight(a) - getFolderSortWeight(b);
+      });
+
+      let grandTotalAmount = 0;
+
+      const folderCardsHtml = sortedFolders.map(folderName => {
+        const matchedFiles = masterCache.filter(file => file.category === folderName);
+        const totalFilesCount = matchedFiles.length;
+
+        let folderSumAmount = 0;
+        matchedFiles.forEach(file => {
+          if (file.description) {
+            const match = file.description.match(/AMOUNT:\s*\[₱?(.*?)\]/i);
+            if (match) {
+              const numValue = parseFloat(match[1].replace(/[^\d.]/g, '')); 
+              if (!isNaN(numValue)) {
+                folderSumAmount += numValue;
+              }
+            }
+          }
+        });
+
+        grandTotalAmount += folderSumAmount;
+
+        return `
+          <div class="glass-panel p-5 rounded-2xl border border-slate-800/80 hover:border-blue-500/30 transition duration-300 flex flex-col justify-between space-y-4 bg-slate-900/30">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-3">
+                <div class="p-3 bg-amber-500/10 text-amber-500 rounded-xl">
+                  <i class="fa-solid fa-folder text-xl"></i>
+                </div>
+                <div class="min-w-0">
+                  <h4 class="font-bold text-white text-sm truncate" title="${folderName}">${folderName}</h4>
+                  <p class="text-[11px] text-slate-500 font-medium uppercase tracking-wider mt-0.5">Cloud Directory</p>
+                </div>
+              </div>
+              <button onclick="document.getElementById('catFilter').value='${folderName}'; applyFilters(); switchTab('file-viewer');" class="text-xs text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 px-2 py-1 rounded-md transition font-semibold">
+                Open View
+              </button>
+            </div>
+            
+            <div class="pt-2 border-t border-slate-800/50 grid grid-cols-2 gap-2 text-center">
+              <div class="bg-slate-950/40 p-2 rounded-xl border border-slate-800/40">
+                <span class="block text-[10px] text-slate-500 font-bold uppercase tracking-wide">Total Files</span>
+                <span class="text-base font-black text-slate-200">${totalFilesCount}</span>
+              </div>
+              <div class="bg-emerald-500/5 p-2 rounded-xl border border-emerald-500/10">
+                <span class="block text-[10px] text-emerald-500/60 font-bold uppercase tracking-wide">Total Amount</span>
+                <span class="text-sm font-black text-emerald-400">₱${folderSumAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.innerHTML = folderCardsHtml;
+      document.getElementById('stat-total-amount').innerText = `₱${grandTotalAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    }
+
+    function formatTo12Hour(timeStr) {
+      if (!timeStr) return '';
+      if (timeStr.includes('GMT') || timeStr.includes('1899')) {
+        const match = timeStr.match(/\d{2}:\d{2}/);
+        if (match) timeStr = match[0];
+      }
+      const parts = timeStr.split(':');
+      if (parts.length >= 2) {
+        let hours = parseInt(parts[0], 10);
+        const minutes = parts[1];
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        hours = hours ? hours : 12; 
+        const strHours = hours < 10 ? '0' + hours : hours;
+        return `${strHours}:${minutes} ${ampm}`;
+      }
+      return timeStr;
+    }
+
+    function renderTableRows(records) {
+      const tbody = document.getElementById('fileTableBody');
+      if (!records || records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500">Walang laman ang Database.</td></tr>`;
+        return;
+      }
+
+      const sortedRecords = [...records].sort((a, b) => parseInt(a.rowId) - parseInt(b.rowId));
+
+      tbody.innerHTML = sortedRecords.map(row => {
+            const rowStr = btoa(unescape(encodeURIComponent(JSON.stringify(row))));
+            const desc = row.description || "";
+            
+            const extractField = (fieldName) => {
+              const regex = new RegExp(fieldName + '(?:\\s*|\\s*:\\s*)\\[(.*?)\\]', 'i');
+              const match = desc.match(regex);
+              return match ? match[1].trim() : null;
+            };
+
+            const depositor = extractField('NAME OF DEPOSITOR');
+            const rawTime = extractField('TIME DEPOSITED'); 
+            const bank = extractField('NAME OF BANK');
+            const collDate = extractField('DATE OF COLLECTION') || row.date; 
+            const rawAmount = extractField('AMOUNT');
+            const time = formatTo12Hour(rawTime);
+
+            let dateDeposited = extractField('DATE DEPOSITED') || extractField('DATE OF DEPOSIT'); 
+            
+            if (!dateDeposited) {
+              const fallbackDateRegex = /(\d{4}[-/]\d{2}[-/]\d{2})|(\d{2}[-/]\d{2}[-/]\d{4})/;
+              const fallbackMatch = desc.match(fallbackDateRegex);
+              if (fallbackMatch) {
+                dateDeposited = fallbackMatch[0]; 
+              }
+            }
+
+            if (!dateDeposited) {
+              dateDeposited = row.date; 
+            }
+
+            let formattedAmount = "—";
+            if (rawAmount) {
+              const cleanNumberStr = rawAmount.replace(/[^\d.]/g, '');
+              const numericValue = parseFloat(cleanNumberStr);
+              if (!isNaN(numericValue)) {
+                formattedAmount = "₱" + numericValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              } else {
+                formattedAmount = rawAmount; 
+              }
+            }
+
+            const finalDepositor = depositor ? `<span class="text-white font-bold">${depositor}</span>` : `<span class="text-slate-500 italic">No Data</span>`;
+            const finalDateDeposited = dateDeposited ? `<span class="text-cyan-400 font-extrabold bg-cyan-500/10 border border-cyan-500/20 px-2 py-1 rounded-md"><i class="fa-solid fa-calendar-check mr-1 text-xs"></i>${dateDeposited}</span>` : `<span class="text-slate-500 italic">—</span>`;
+            const finalTime = time ? `<span class="text-slate-300 font-medium">${time}</span>` : `<span class="text-slate-500 italic">—</span>`;
+            const finalBank = bank ? `<span class="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-200 font-semibold">${bank}</span>` : `<span class="text-slate-500 italic">—</span>`;
+            const finalAmount = formattedAmount !== "—" ? `<span class="text-emerald-400 font-black text-xs px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/20">${formattedAmount}</span>` : `<span class="text-slate-500 italic">—</span>`;
+
+            return `
+              <tr class="hover:bg-slate-800/20 border-b border-slate-800/40 align-middle transition-all">
+                <td class="p-4 font-medium text-slate-300 whitespace-nowrap"><i class="fa-solid fa-calendar-day text-slate-400 mr-1.5 text-xs"></i>${collDate}</td>
+                <td class="p-4 whitespace-nowrap">${finalDateDeposited}</td> 
+                <td class="p-4 max-w-[200px] truncate">${finalDepositor}</td>
+                <td class="p-4 whitespace-nowrap">${finalTime}</td>
+                <td class="p-4 max-w-[150px] truncate">${finalBank}</td>
+                <td class="p-4 whitespace-nowrap">${finalAmount}</td>
+                <td class="p-4 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-1">
+                    <button type="button" onclick="openModalFromBase64('${rowStr}')" class="px-3 py-1 rounded bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition">VIEW</button>
+                    <button type="button" onclick="deleteEntry(${row.rowId})" class="w-7 h-7 flex items-center justify-center rounded bg-red-950/40 text-red-400 hover:bg-red-600 hover:text-white text-xs transition"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                </td>
+              </tr>`;
+          }).join('');
+    }
+
+    function renderGalleryLayout(records) {
+      const gallery = document.getElementById('galleryGrid');
+      if (!records) return;
+      const images = records.filter(r => r.type === 'Image');
+      gallery.innerHTML = images.length === 0 ? "" : images.map(img => {
+        const rowStr = btoa(unescape(encodeURIComponent(JSON.stringify(img))));
+        return `<div onclick="openModalFromBase64('${rowStr}')" class="glass-panel rounded-xl overflow-hidden cursor-pointer hover:border-blue-500 border border-slate-800 transition aspect-square flex flex-col justify-end p-2 bg-slate-950">
+          <div class="w-full h-full flex items-center justify-center overflow-hidden mb-2 rounded-lg bg-slate-900"><img src="${img.link}" class="w-full h-full object-cover"></div>
+          <div class="w-full truncate bg-slate-900/90 p-1.5 rounded-md"><p class="text-xs font-bold text-white truncate">${img.name}</p></div>
+        </div>`;
+      }).join('');
+    }
+
+    function openModalFromBase64(base64Str) { openModalViewer(JSON.parse(decodeURIComponent(escape(atob(base64Str))))); }
+    function openModalViewer(file) {
+      const modal = document.getElementById('universalModal');
+      document.getElementById('modalTitle').innerText = file.name;
+      if (file.type === 'Image') {
+        document.getElementById('imagePreviewTarget').src = file.link;
+        document.getElementById('imageContainer').classList.remove('hidden');
+        document.getElementById('iframePreviewTarget').classList.add('hidden');
+      } else {
+        document.getElementById('imageContainer').classList.add('hidden');
+        let url = file.link;
+        if (url.includes('drive.google.com/thumbnail')) url = `https://drive.google.com/file/d/${url.split('id=')[1].split('&')[0]}/preview`;
+        document.getElementById('iframePreviewTarget').src = url;
+        document.getElementById('iframePreviewTarget').classList.remove('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+    function closeModalViewer() { document.getElementById('universalModal').classList.add('hidden'); }
+    
+    function applyFilters() {
+      const search = document.getElementById('searchFilter').value.toLowerCase();
+      const cat = document.getElementById('catFilter').value;
+      const matched = masterCache.filter(f => {
+        return (!search || f.name.toLowerCase().includes(search) || f.description.toLowerCase().includes(search)) && (!cat || f.category === cat);
+      });
+      renderTableRows(matched);
+    }
+    
+    function deleteEntry(id) { if (confirm("Burahin ang record na ito?")) google.script.run.withSuccessHandler(() => fetchDataState()).deleteRecord(id); }
+    function toggleModeFields(mode) { document.getElementById('uploadInputBox').classList.toggle('hidden', mode !== 'Upload'); document.getElementById('linkInputBox').classList.toggle('hidden', mode !== 'Link'); }
+  </script>
+</body>
+</html>
